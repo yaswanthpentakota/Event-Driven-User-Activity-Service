@@ -1,53 +1,102 @@
-# Build a Content Publishing API with Scheduled Jobs and Versioning
+# Event-Driven User Activity Service
 
-A fully containerized, production-ready Content Management System (CMS)
-backend built using:
-
--   Node.js (Express)
--   PostgreSQL
--   Redis
--   BullMQ (Background Jobs)
--   Docker & Docker Compose
--   JWT Authentication
--   Full-Text Search (PostgreSQL GIN + tsvector)
-
-------------------------------------------------------------------------
-
-## Project Overview
-
-This CMS backend supports a complete content lifecycle:
-
--   Draft → Scheduled → Published
--   Automatic scheduled publishing (background worker)
--   Content versioning (revision history)
--   JWT-based authentication
--   Role-based access control (Author / Public)
--   Redis caching for performance
--   Full-text search using PostgreSQL
--   Fully Dockerized setup
-
-------------------------------------------------------------------------
+An event-driven microservices architecture for processing user activity events asynchronously using RabbitMQ and MongoDB.
 
 ## Architecture
 
--   **API Service** -- Handles authentication, content management, media
-    uploads
--   **Worker Service** -- Publishes scheduled posts automatically
--   **PostgreSQL** -- Relational database with indexes and search vector
--   **Redis** -- Caching layer + BullMQ queue backend
--   **Docker Compose** -- Orchestrates all services
+- **API Service**: Receives user activity events, validates input, and publishes to RabbitMQ queue.
+- **Consumer Service**: Consumes messages from RabbitMQ, processes them, and stores in MongoDB.
+- **RabbitMQ**: Message broker for asynchronous communication.
+- **MongoDB**: NoSQL database for storing processed activity events.
 
-------------------------------------------------------------------------
+## Key Concepts Demonstrated
 
-## Project Structure
+- Event-driven architecture
+- Asynchronous processing with message queues
+- Input validation with Joi
+- Rate limiting for API protection
+- Message acknowledgment and error handling
+- Docker containerization with health checks
+- Unit testing with Jest and Supertest
 
-    cms-backend/
-    │
-    ├── Dockerfile
-    ├── docker-compose.yml
-    ├── .dockerignore
-    ├── .gitignore
-    ├── .env
+## Running the Project
+
+1. Clone the repository
+2. Copy `.env.example` to `.env` and configure environment variables
+3. Run `docker-compose up --build`
+4. The API will be available at `http://localhost:3000`
+5. RabbitMQ Management UI at `http://localhost:15672` (admin/admin)
+
+## API Endpoints
+
+### POST /api/v1/activities
+
+Accepts user activity events.
+
+**Request Body:**
+```json
+{
+  "userId": "string",
+  "eventType": "string",
+  "timestamp": "ISO-8601 date string",
+  "payload": {}
+}
+```
+
+**Response:**
+- 202 Accepted: Event queued for processing
+- 400 Bad Request: Invalid input
+- 429 Too Many Requests: Rate limit exceeded
+
+**Example:**
+```bash
+curl -X POST http://localhost:3000/api/v1/activities \
+  -H "Content-Type: application/json" \
+  -d '{
+    "userId": "user123",
+    "eventType": "login",
+    "timestamp": "2023-01-01T00:00:00.000Z",
+    "payload": {"ip": "192.168.1.1"}
+  }'
+```
+
+## RabbitMQ Dashboard
+
+Access the RabbitMQ management interface at `http://localhost:15672` with credentials `admin`/`admin` to monitor queues and message flow.
+
+## Running Tests
+
+### API Tests
+```bash
+npm run test:api
+```
+
+### Consumer Tests
+```bash
+npm run test:consumer
+```
+
+### All Tests
+```bash
+npm test
+```
+
+## Environment Variables
+
+- `PORT`: API server port (default: 3000)
+- `RABBITMQ_URL`: RabbitMQ connection URL
+- `MONGO_URI`: MongoDB connection URI
+- `RATE_LIMIT_WINDOW_MS`: Rate limit window in milliseconds (default: 60000)
+- `RATE_LIMIT_MAX_REQUESTS`: Max requests per IP per window (default: 50)
+
+## Docker Services
+
+- **api**: Express.js API service with rate limiting
+- **consumer**: Node.js consumer service for processing events
+- **rabbitmq**: RabbitMQ message broker
+- **mongo**: MongoDB database
+
+All services include health checks for reliable orchestration.
     ├── package.json
     ├── package-lock.json
     │
